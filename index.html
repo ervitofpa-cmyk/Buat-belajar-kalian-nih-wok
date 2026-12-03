@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUAT BELAJAR KALIAN</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d19;color:white;
+ font-family:Arial,sans-serif;padding:18px;
+}
+main{max-width:750px;margin:auto}
+.card{
+ background:#111d32;border:1px solid #263c5e;
+ padding:22px;border-radius:18px;margin:15px 0;
+}
+h1{text-align:center;color:#62b4ff}
+h2{color:#62b4ff}
+input,select{
+ width:100%;padding:13px;margin:8px 0;
+ background:#091426;color:white;
+ border:1px solid #345071;border-radius:9px;
+}
+button{
+ padding:12px 16px;border:0;border-radius:9px;
+ background:#438cff;color:white;font-weight:bold;
+ margin:5px;cursor:pointer;
+}
+button:hover{background:#2868cf}
+.option{
+ display:block;width:100%;text-align:left;
+ background:#1c304e;margin:9px 0;
+}
+.option.selected{background:#176c9b}
+.arabic{
+ direction:rtl;text-align:right;
+ font-family:"Noto Naskh Arabic","Times New Roman",serif;
+ font-size:27px;line-height:2;
+}
+.hidden{display:none}
+#timer{color:#ffd166;font-size:23px;font-weight:bold}
+.muted{color:#a9bad2}
+.progress{
+ height:7px;background:#263c5e;border-radius:8px;
+ overflow:hidden;margin:15px 0;
+}
+#bar{height:100%;background:#42b9ff;width:0}
+</style>
+</head>
+<body>
+<main>
+
+<div class="card" id="login">
+<h1>📚 BUAT BELAJAR KALIAN</h1>
+<p align="center">ASESMEN BAHASA ARAB KELAS VII</p>
+
+<select id="role" onchange="changeRole()">
+<option value="siswa">Login sebagai Siswa</option>
+<option value="guru">Login sebagai Guru</option>
+</select>
+
+<div id="studentLogin">
+<input id="nama" placeholder="Nama lengkap">
+<select id="kelas">
+<option value="">Pilih kelas</option>
+<option>7A</option><option>7B</option>
+<option>7C</option><option>7D</option>
+<option>7E</option><option>7F</option><option>7G</option>
+</select>
+<input id="kode" placeholder="Kode ujian">
+<button onclick="mulai()" style="width:100%">MULAI UJIAN</button>
+</div>
+
+<div id="teacherLogin" class="hidden">
+<input id="guruKode" placeholder="Kode akses guru">
+<button onclick="masukGuru()" style="width:100%">MASUK DASHBOARD</button>
+</div>
+<p class="muted" align="center">Materi: التَّعَارُفُ (Ta'aruf)</p>
+</div>
+
+<div class="card hidden" id="ujian">
+<div style="display:flex;justify-content:space-between">
+<b id="peserta"></b>
+<span id="timer">60:00</span>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<p id="nomor"></p>
+<h2 id="pertanyaan"></h2>
+<div id="pilihan"></div>
+<button onclick="sebelum()">← Kembali</button>
+<button onclick="berikut()">Berikutnya →</button>
+<button onclick="kumpulkan()" style="background:#d34b60">KUMPULKAN</button>
+<p id="status" class="muted"></p>
+</div>
+
+<div class="card hidden" id="hasil">
+<h1>HASIL UJIAN</h1>
+<h2 id="nilai" align="center"></h2>
+<p id="detail" align="center"></p>
+<button onclick="location.reload()">KEMBALI</button>
+</div>
+
+<div class="card hidden" id="dashboard">
+<h1>DASHBOARD GURU</h1>
+<h2>Rekap Nilai Siswa</h2>
+<div id="rekap"></div>
+<button onclick="downloadCSV()">DOWNLOAD REKAP CSV</button>
+<button onclick="location.reload()">KELUAR</button>
+</div>
+
+</main>
+<script>
+const BANK=[
+["Sapaan yang tepat untuk menjawab صَبَاحُ الْخَيْرِ adalah ...",["صَبَاحُ النُّوْرِ","مَسَاءُ الْخَيْرِ","مَعَ السَّلَامَةِ","شُكْرًا"],0],
+["Arti kata طَالِبٌ adalah ...",["Siswi","Siswa laki-laki","Guru perempuan","Sekolah"],1],
+["Kata tunjuk untuk siswi adalah ...",["هَذَا","هُوَ","هَذِهِ","أَنَا"],2],
+["Kata ganti untuk kamu laki-laki adalah ...",["أَنَا","أَنْتَ","هِيَ","هُوَ"],1],
+["Bahasa Arab 'Saya dari Gorontalo' adalah ...",["اِسْمِيْ أَحْمَدُ","أَنَا طَالِبٌ","أَنَا مِنْ جَاكَرْتَا","أَنَا مِنْ غُوْرُونْتَالُو"],3],
+["Bacalah: اِسْمِيْ أَحْمَدُ. Siapa namanya?",["أَحْمَدُ","عَلِيٌّ","مُحَمَّدٌ","حَسَنٌ"],0],
+["Dalam هُوَ طَالِبٌ, yang menjadi mubtada' adalah ...",["طَالِبٌ","فِي","هُوَ","مِنْ"],2],
+["Arti مُدَرِّسٌ adalah ...",["Siswa","Guru laki-laki","Siswi","Sekolah"],1],
+["Arti هُوَ طَالِبٌ فِي الْمَدْرَسَةِ adalah ...",["Dia guru di sekolah","Dia siswi di sekolah","Dia siswa di rumah","Dia siswa di sekolah"],3],
+["Pasangan kata tunjuk yang benar adalah ...",["هَذَا وَلَدٌ / هَذِهِ بِنْتٌ","هَذِهِ وَلَدٌ / هَذَا بِنْتٌ","هَذَا بِنْتٌ / هَذِهِ وَلَدٌ","هُوَ بِنْتٌ / هِيَ وَلَدٌ"],0],
+["صَبَاحُ الْخَيْرِ dijawab صَبَاحُ النُّوْرِ.",["Benar","Salah"],0,"TF"],
+["مَا اسْمُكَ؟ dapat dijawab اِسْمِيْ أَحْمَدُ.",["Benar","Salah"],0,"TF"],
+["هَذَا صَدِيْقَتِيْ sudah tepat untuk teman perempuan.",["Benar","Salah"],1,"TF"],
+["مَعَ السَّلَامَةِ digunakan ketika berpamitan.",["Benar","Salah"],0,"TF"],
+["مِنْ أَيْنَ أَنْتَ؟ menanyakan nama seseorang.",["Benar","Salah"],1,"TF"]
+];
+
+let soal=[],jawaban={},pos=0,waktu=3600,pelanggaran=0;
+let interval,selesai=false,namaSiswa="",kelasSiswa="";
+
+function acak(a){
+ a=[...a];
+ for(let i=a.length-1;i>0;i--){
+ let j=Math.floor(Math.random()*(i+1));
+ [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+function changeRole(){
+ let guru=document.getElementById("role").value==="guru";
+ document.getElementById("studentLogin").classList.toggle("hidden",guru);
+ document.getElementById("teacherLogin").classList.toggle("hidden",!guru);
+}
+
+function mulai(){
+ namaSiswa=document.getElementById("nama").value.trim();
+ kelasSiswa=document.getElementById("kelas").value;
+ if(!namaSiswa||!kelasSiswa){alert("Isi nama dan kelas!");return}
+ if(document.getElementById("kode").value!=="BARAB11"){
+ alert("Kode ujian salah!");return;
+ }
+
+ soal=acak(BANK).map(q=>{
+ let pilihan=acak(q[1].map((v,i)=>({teks:v,benar:i===q[2]})));
+ return {tanya:q[0],pilihan,tf:q[3]==="TF"};
+ });
+
+ jawaban={};pos=0;waktu=3600;pelanggaran=0;selesai=false;
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("ujian").classList.remove("hidden");
+ document.getElementById("peserta").textContent=namaSiswa+" • "+kelasSiswa;
+ tampil();
+ interval=setInterval(()=>{
+ waktu--;
+ let m=Math.floor(waktu/60),s=waktu%60;
+ document.getElementById("timer").textContent=
+ String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+ if(waktu<=0)kumpulkan(true);
+ },1000);
+
+ document.addEventListener("visibilitychange",cekKeluar);
+}
+
+function tampil(){
+ let q=soal[pos];
+ document.getElementById("nomor").textContent=
+ "SOAL "+(pos+1)+" / "+soal.length;
+ document.getElementById("pertanyaan").innerHTML=q.tanya;
+ document.getElementById("bar").style.width=
+ ((pos+1)/soal.length*100)+"%";
+
+ document.getElementById("pilihan").innerHTML="";
+ q.pilihan.forEach((o,i)=>{
+ let b=document.createElement("button");
+ b.className="option";
+ if(jawaban[pos]===i)b.classList.add("selected");
+ b.innerHTML=q.tf?o.teks:
+ (String.fromCharCode(65+i)+". "+o.teks);
+ b.onclick=()=>{jawaban[pos]=i;tampil()};
+ document.getElementById("pilihan").appendChild(b);
+ });
+ document.getElementById("status").textContent=
+ "Terjawab "+Object.keys(jawaban).length+"/15";
+}
+
+function berikut(){if(pos<14){pos++;tampil()}}
+function sebelum(){if(pos>0){pos--;tampil()}}
+
+function cekKeluar(){
+ if(document.hidden&&!selesai){
+ pelanggaran++;
+ try{
+ let a=new AudioContext(),o=a.createOscillator();
+ o.connect(a.destination);o.frequency.value=880;
+ o.start();o.stop(a.currentTime+.5);
+ }catch(e){}
+ alert("PERINGATAN! Jangan keluar dari halaman ujian. Pelanggaran "+pelanggaran+"/1");
+ if(pelanggaran>=1)kumpulkan(true);
+ }
+}
+
+function kumpulkan(otomatis=false){
+ if(selesai)return;
+ if(!otomatis&&!confirm("Yakin mengumpulkan ujian?"))return;
+ selesai=true;clearInterval(interval);
+ document.removeEventListener("visibilitychange",cekKeluar);
+
+ let benar=0;
+ soal.forEach((q,i)=>{
+ if(jawaban[i]!==undefined&&q.pilihan[jawaban[i]].benar)benar++;
+ });
+ let nilai=Math.round(benar/15*100);
+ let data=JSON.parse(localStorage.getItem("hasilBKK")||"[]");
+ data.push({
+ nama:namaSiswa,kelas:kelasSiswa,nilai,benar,
+ pelanggaran,waktu:new Date().toLocaleString("id-ID")
+ });
+ localStorage.setItem("hasilBKK",JSON.stringify(data));
+
+ document.getElementById("ujian").classList.add("hidden");
+ document.getElementById("hasil").classList.remove("hidden");
+ document.getElementById("nilai").textContent="NILAI: "+nilai;
+ document.getElementById("detail").textContent=
+ "Benar: "+benar+"/15 • Salah: "+(15-benar)+
+ " • Peringatan: "+pelanggaran+
+ (otomatis?" • Dikumpulkan otomatis":"");
+}
+
+function masukGuru(){
+ if(document.getElementById("guruKode").value!=="GURU7A"){
+ alert("Kode guru salah!");return;
+ }
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ let data=JSON.parse(localStorage.getItem("hasilBKK")||"[]");
+ document.getElementById("rekap").innerHTML=data.length?
+ data.map(x=>`<p>${x.nama} (${x.kelas}) — <b>${x.nilai}</b> — ${x.waktu}</p>`).join(""):
+ "Belum ada hasil.";
+}
+
+function downloadCSV(){
+ let data=JSON.parse(localStorage.getItem("hasilBKK")||"[]");
+ if(!data.length){alert("Belum ada data");return}
+ let csv="Nama,Kelas,Nilai,Benar,Pelanggaran,Waktu\n"+
+ data.map(x=>[x.nama,x.kelas,x.nilai,x.benar,x.pelanggaran,x.waktu]
+ .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
+ a.download="rekap-bahasa-arab.csv";a.click();
+}
+</script>
+</body>
+</html>
